@@ -3,251 +3,197 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090909">
-  <meta name="description" content="RMY Clothing — premium Hausa traditional and modern men's fashion.">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="RMY CLOTHING - Premium Hausa traditional and modern men's fashion.">
   <title>RMY CLOTHING | Fashion Meets Quality</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
 
   <div class="announcement">
-    PREMIUM MEN'S FASHION <span>•</span> QUALITY YOU CAN TRUST
+    PREMIUM MEN'S FASHION · FASHION MEETS QUALITY
   </div>
 
-  <header class="site-header">
-
-    <a class="brand" href="#home">
+  <header class="header">
+    <a href="#" class="brand">
       <span class="brand-mark">RMY</span>
-      <span class="brand-copy">
-        <strong>RMY CLOTHING</strong>
-        <small>FASHION MEETS QUALITY</small>
-      </span>
+      <span class="brand-name">RMY CLOTHING</span>
+      <small>FASHION MEETS QUALITY</small>
     </a>
 
     <button class="menu-toggle" id="menuToggle">☰</button>
 
-    <nav class="main-nav" id="mainNav">
+    <nav id="navMenu">
       <a href="#home">Home</a>
       <a href="#collections">Collections</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
+      <button class="admin-link" id="openAdmin">Admin Login</button>
     </nav>
-
-    <button class="cart-button" id="cartButton">
-      Bag <span id="cartCount">0</span>
-    </button>
-
   </header>
 
   <main>
-
     <section class="hero" id="home">
-
       <div class="hero-content">
         <p class="eyebrow">THE RMY COLLECTION</p>
-
-        <h1>
-          Style that speaks.<br>
-          <em>Quality that lasts.</em>
-        </h1>
-
-        <p class="hero-description">
-          Discover premium men's traditional and contemporary fashion,
+        <h1>Style That Speaks.<br><span>Quality That Lasts.</span></h1>
+        <p>
+          Discover premium traditional and contemporary men's fashion,
           carefully selected for a confident look.
         </p>
-
-        <a class="gold-button" href="#collections">
-          EXPLORE COLLECTION
-        </a>
+        <a href="#collections" class="gold-button">EXPLORE COLLECTION</a>
       </div>
-
-      <div class="hero-decoration">
-        <span class="hero-circle"></span>
-        <span class="hero-word">RMY</span>
-        <span class="hero-caption">EST. QUALITY · TIMELESS STYLE</span>
-      </div>
-
     </section>
 
     <section class="trust-strip">
-
-      <div>
-        <strong>PREMIUM STYLE</strong>
-        <span>Carefully selected pieces</span>
-      </div>
-
-      <div>
-        <strong>MEN'S COLLECTION</strong>
-        <span>Traditional & modern wear</span>
-      </div>
-
-      <div>
-        <strong>ORDER DIRECT</strong>
-        <span>Convenient WhatsApp checkout</span>
-      </div>
-
+      <div>✦ PREMIUM STYLE</div>
+      <div>✦ QUALITY MATERIALS</div>
+      <div>✦ ORDER DIRECT</div>
     </section>
 
-    <section class="collection-section" id="collections">
-
+    <section class="collections section" id="collections">
       <div class="section-heading">
-        <p class="eyebrow">FIND YOUR LOOK</p>
-        <h2>Our Collections</h2>
-        <p>Explore the latest pieces from RMY Clothing.</p>
+        <p class="eyebrow">OUR SELECTION</p>
+        <h2>Discover The Collection</h2>
+        <p>Explore our latest men's fashion collections.</p>
       </div>
 
-      <div class="shop-controls">
+      <div class="shop-tools">
+        <input type="search" id="searchInput" placeholder="Search products...">
 
-        <label class="search-wrap">
-          <span>⌕</span>
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="Search collections..."
-          >
-        </label>
-
-        <div class="category-tabs" id="categoryTabs">
-
-          <button class="category-tab active" data-category="All">
-            All Items
-          </button>
-
-          <button class="category-tab" data-category="Luxury Shirts & Trousers">
-            Shirts & Trousers
-          </button>
-
-          <button class="category-tab" data-category="Babbar Riga">
-            Babbar Riga
-          </button>
-
-          <button class="category-tab" data-category="Jallabiya">
-            Jallabiya
-          </button>
-
-        </div>
+        <select id="categoryFilter">
+          <option value="All">All Collections</option>
+          <option value="Luxury Shirts & Trousers">Luxury Shirts & Trousers</option>
+          <option value="Babbar Riga">Babbar Riga</option>
+          <option value="Jallabiya">Jallabiya</option>
+          <option value="Kaftan">Kaftan</option>
+          <option value="Other">Other</option>
+        </select>
       </div>
 
-      <div class="collection-intro">
-
-        <div>
-          <span class="collection-kicker">RMY SIGNATURE EDIT</span>
-          <h3 id="collectionTitle">All Collections</h3>
-        </div>
-
-        <span id="productTotal" class="product-total">64 pieces</span>
-
-      </div>
-
+      <div class="product-count" id="productCount">Loading collection...</div>
       <div class="product-grid" id="productGrid"></div>
-
-      <p class="empty-state" id="emptyState" hidden>
-        No products match your search. Try another keyword.
-      </p>
-
     </section>
 
-    <section class="about-section" id="about">
-
-      <div class="about-symbol">RMY</div>
-
-      <div class="about-copy">
-        <p class="eyebrow">OUR PROMISE</p>
-
-        <h2>Fashion meets quality.</h2>
-
+    <section class="about section" id="about">
+      <div class="about-content">
+        <p class="eyebrow">ABOUT RMY CLOTHING</p>
+        <h2>Tradition Meets Modern Luxury</h2>
         <p>
-          At RMY Clothing, we bring together timeless Hausa-inspired
-          traditional wear and modern men's fashion. Our goal is to help
-          every customer find a look that feels confident, refined
-          and comfortable.
+          RMY CLOTHING brings together the beauty of Hausa traditional
+          fashion and modern men's style. We believe that great fashion
+          begins with quality, confidence and attention to detail.
         </p>
+        <p class="about-highlight">FASHION MEETS QUALITY.</p>
       </div>
-
     </section>
 
-    <section class="contact-section" id="contact">
-
-      <p class="eyebrow">WE ARE READY TO HELP</p>
-
-      <h2>Find your next favourite look.</h2>
-
-      <p>
-        For prices, sizes, availability and orders,
-        contact RMY Clothing directly on WhatsApp.
-      </p>
-
-      <a
-        class="gold-button"
-        id="contactWhatsApp"
-        href="https://wa.me/2347040378599"
-        target="_blank"
-        rel="noopener"
-      >
-        CONTACT US ON WHATSAPP
+    <section class="contact section" id="contact">
+      <p class="eyebrow">GET IN TOUCH</p>
+      <h2>Ready To Order?</h2>
+      <p>Contact us directly on WhatsApp for enquiries and orders.</p>
+      <a class="gold-button" href="https://wa.me/2347040378599" target="_blank">
+        CHAT ON WHATSAPP
       </a>
-
-      <p class="contact-number">07040378599</p>
-
     </section>
-
   </main>
 
-  <footer class="site-footer">
-
-    <a class="footer-brand" href="#home">RMY CLOTHING</a>
-
+  <footer>
+    <div class="footer-brand">RMY CLOTHING</div>
     <p>FASHION MEETS QUALITY</p>
-
-    <small>
-      © <span id="currentYear"></span>
-      RMY Clothing. All rights reserved.
-    </small>
-
+    <p>© <span id="year"></span> RMY CLOTHING. All rights reserved.</p>
   </footer>
 
-  <div class="overlay" id="cartOverlay" hidden></div>
+  <!-- ADMIN LOGIN -->
+  <div class="modal" id="loginModal">
+    <div class="modal-box">
+      <button class="close-modal" id="closeLogin">×</button>
+      <p class="eyebrow">RMY MANAGEMENT</p>
+      <h2>Admin Login</h2>
 
-  <aside class="cart-drawer" id="cartDrawer">
+      <form id="loginForm">
+        <label>Email Address</label>
+        <input type="email" id="adminEmail" required placeholder="Admin email">
 
-    <div class="drawer-header">
+        <label>Password</label>
+        <input type="password" id="adminPassword" required placeholder="Password">
 
-      <div>
-        <p class="eyebrow">YOUR SELECTION</p>
-        <h2>Shopping Bag</h2>
+        <button type="submit" class="gold-button full-button">LOGIN</button>
+      </form>
+
+      <p class="form-message" id="loginMessage"></p>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div class="modal" id="adminModal">
+    <div class="admin-box">
+      <button class="close-modal" id="closeAdmin">×</button>
+
+      <div class="admin-heading">
+        <div>
+          <p class="eyebrow">RMY MANAGEMENT</p>
+          <h2>Admin Dashboard</h2>
+        </div>
+        <button id="logoutButton" class="logout-button">Logout</button>
       </div>
 
-      <button id="closeCart" class="icon-button">×</button>
+      <div class="admin-tabs">
+        <span>PRODUCT MANAGEMENT</span>
+        <span id="adminStatus">Admin verified</span>
+      </div>
 
+      <h3 id="formTitle">Add New Product</h3>
+
+      <form id="productForm">
+        <input type="hidden" id="productId">
+
+        <label>Product Name</label>
+        <input type="text" id="productName" required placeholder="e.g. Royal Babbar Riga">
+
+        <label>Category</label>
+        <select id="productCategory" required>
+          <option value="Luxury Shirts & Trousers">Luxury Shirts & Trousers</option>
+          <option value="Babbar Riga">Babbar Riga</option>
+          <option value="Jallabiya">Jallabiya</option>
+          <option value="Kaftan">Kaftan</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label>Price (₦)</label>
+        <input type="number" id="productPrice" min="0" step="0.01" required placeholder="Enter price">
+
+        <label>Product Image</label>
+        <input type="file" id="productImage" accept="image/*">
+        <small class="input-note">Choose an image from your phone or computer. For a new product, an image is required.</small>
+
+        <div id="imagePreview" class="image-preview"></div>
+
+        <button type="submit" class="gold-button full-button" id="saveProductButton">
+          SAVE PRODUCT
+        </button>
+        <button type="button" class="cancel-edit" id="cancelEdit">CANCEL EDIT</button>
+      </form>
+
+      <p class="form-message" id="productMessage"></p>
+
+      <div class="admin-products-heading">
+        <h3>Existing Products</h3>
+        <button id="refreshProducts" class="refresh-button">Refresh</button>
+      </div>
+
+      <div id="adminProductList" class="admin-product-list"></div>
     </div>
+  </div>
 
-    <div id="cartItems" class="cart-items">
-      <p class="cart-empty">Your bag is currently empty.</p>
-    </div>
-
-    <div class="drawer-footer">
-
-      <p class="cart-note">
-        Final price and availability will be confirmed by RMY Clothing on WhatsApp.
-      </p>
-
-      <button class="gold-button checkout-button" id="checkoutButton">
-        ORDER ON WHATSAPP
-      </button>
-
-    </div>
-
-  </aside>
-
-  <div class="toast" id="toast"></div>
+  <div id="toast" class="toast"></div>
 
   <script src="app.js"></script>
-
 </body>
 </html>
