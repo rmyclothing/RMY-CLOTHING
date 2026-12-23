@@ -1,14 +1,14 @@
-// ======================================
-// RMY CLOTHING - COMPLETE APP.JS
-// ======================================
+/* =====================================
+   RMY CLOTHING - COMPLETE APP.JS
+   ===================================== */
 
-const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
-const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+const SUPABASE_URL = "https://dwtcyuhyuqribiabeeuu.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_HStU95mHJ7r5n3pTIBJVDw_FlCt1nYG";
 
 const WHATSAPP_NUMBER = "2347040378599";
 const STORAGE_BUCKET = "rmy-products";
 
-const db = supabase.createClient(
+const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
@@ -16,24 +16,147 @@ const db = supabase.createClient(
 let products = [];
 let editingProductId = null;
 
-// ======================================
-// ELEMENTS
-// ======================================
+const $ = id => document.getElementById(id);
 
-const productGrid = document.getElementById("productGrid");
-const loginModal = document.getElementById("loginModal");
-const adminModal = document.getElementById("adminModal");
-const loginForm = document.getElementById("loginForm");
-const productForm = document.getElementById("productForm");
+function message(id, text) {
+  const element = $(id);
+  if (element) element.textContent = text;
+}
 
-// ======================================
-// LOAD PRODUCTS
-// ======================================
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+/* =====================================
+   MODALS
+   ===================================== */
+
+function openLogin() {
+  $("loginModal").style.display = "flex";
+}
+
+function closeLogin() {
+  $("loginModal").style.display = "none";
+}
+
+function openAdmin() {
+  $("adminModal").style.display = "flex";
+}
+
+function closeAdmin() {
+  $("adminModal").style.display = "none";
+}
+
+/* =====================================
+   AUTHENTICATION
+   ===================================== */
+
+async function verifyAdmin() {
+  const { data: { user }, error } = await db.auth.getUser();
+
+  if (error || !user) return false;
+
+  const { data, error: adminError } = await db
+    .from("admins")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (adminError) {
+    console.error(adminError);
+    return false;
+  }
+
+  return Boolean(data);
+}
+
+async function loginAdmin(event) {
+  event.preventDefault();
+
+  const email = $("adminEmail").value.trim();
+  const password = $("adminPassword").value;
+  const button = $("loginForm").querySelector('button[type="submit"]');
+
+  button.disabled = true;
+  message("loginMessage", "Checking login...");
+
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    const isAdmin = await verifyAdmin();
+
+    if (!isAdmin) {
+      await db.auth.signOut();
+      throw new Error("This account is not registered as an admin.");
+    }
+
+    $("loginForm").reset();
+    closeLogin();
+    openAdmin();
+
+    await loadProducts();
+    await loadAdminProducts();
+
+    message("loginMessage", "");
+    showToast("Welcome to RMY CLOTHING!");
+
+  } catch (error) {
+    message("loginMessage", error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function logoutAdmin() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+
+  closeAdmin();
+  showToast("You have logged out.");
+}
+
+/* =====================================
+   TOAST
+   ===================================== */
+
+function showToast(text) {
+  const toast = $("toast");
+  if (!toast) {
+    alert(text);
+    return;
+  }
+
+  toast.textContent = text;
+  toast.classList.add("show");
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
+/* =====================================
+   LOAD PRODUCTS
+   ===================================== */
 
 async function loadProducts() {
-  if (!productGrid) return;
+  const grid = $("productGrid");
 
-  productGrid.innerHTML = "<p>Loading collection...</p>";
+  grid.innerHTML = "<p>Loading collection...</p>";
 
   const { data, error } = await db
     .from("products")
@@ -41,32 +164,39 @@ async function loadProducts() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    productGrid.innerHTML = "<p>Unable to load products.</p>";
+    grid.innerHTML = "<p>Unable to load products.</p>";
     console.error(error);
     return;
   }
 
   products = data || [];
   displayProducts(products);
+
+  const count = $("productCount");
+  if (count) {
+    count.textContent = `${products.length} Products Available`;
+  }
 }
 
-// ======================================
-// DISPLAY PRODUCTS
-// ======================================
+/* =====================================
+   DISPLAY PRODUCTS
+   ===================================== */
 
 function displayProducts(items) {
-  if (!productGrid) return;
+  const grid = $("productGrid");
 
   if (!items.length) {
-    productGrid.innerHTML = "<p>No products available yet.</p>";
+    grid.innerHTML = "<p>No products available yet.</p>";
     return;
   }
 
-  productGrid.innerHTML = items.map(product => `
-    <div class="product-card">
-      <img src="${escapeHTML(product.image_url)}"
-           alt="${escapeHTML(product.name)}"
-           loading="lazy">
+  grid.innerHTML = items.map(product => `
+    <article class="product-card">
+      <img
+        src="${escapeHTML(product.image_url)}"
+        alt="${escapeHTML(product.name)}"
+        loading="lazy"
+      >
 
       <div class="product-info">
         <h3>${escapeHTML(product.name)}</h3>
@@ -74,25 +204,24 @@ function displayProducts(items) {
         <strong>₦${Number(product.price).toLocaleString()}</strong>
 
         <a class="whatsapp-order"
-           href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-             "Hello RMY CLOTHING, I want to order " + product.name
-           )}"
-           target="_blank">
-           Order on WhatsApp
+          href="https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+            "Hello RMY CLOTHING, I want to order " + product.name
+          )}"
+          target="_blank"
+          rel="noopener">
+          ORDER ON WHATSAPP
         </a>
       </div>
-    </div>
+    </article>
   `).join("");
 }
 
-// ======================================
-// SEARCH PRODUCTS
-// ======================================
+/* =====================================
+   SEARCH AND FILTER
+   ===================================== */
 
 function searchProducts() {
-  const search = document
-    .getElementById("searchInput")
-    ?.value.toLowerCase() || "";
+  const search = $("searchInput").value.toLowerCase();
 
   const filtered = products.filter(product =>
     product.name.toLowerCase().includes(search) ||
@@ -102,116 +231,22 @@ function searchProducts() {
   displayProducts(filtered);
 }
 
-// ======================================
-// CATEGORY FILTER
-// ======================================
-
 function filterCategory(category) {
-  if (!category || category === "All") {
-    displayProducts(products);
-    return;
-  }
+  const filtered = category === "All"
+    ? products
+    : products.filter(product => product.category === category);
 
-  displayProducts(
-    products.filter(product => product.category === category)
-  );
+  displayProducts(filtered);
 }
 
-// ======================================
-// ADMIN LOGIN MODAL
-// ======================================
-
-function openLogin() {
-  if (loginModal) loginModal.style.display = "flex";
-}
-
-function closeLogin() {
-  if (loginModal) loginModal.style.display = "none";
-}
-
-function openAdmin() {
-  if (adminModal) adminModal.style.display = "flex";
-}
-
-function closeAdmin() {
-  if (adminModal) adminModal.style.display = "none";
-}
-
-// ======================================
-// ADMIN AUTHENTICATION
-// ======================================
-
-async function verifyAdmin() {
-  const { data: { user }, error: authError } =
-    await db.auth.getUser();
-
-  if (authError || !user) return false;
-
-  const { data, error } = await db
-    .from("admins")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    console.error(error);
-    return false;
-  }
-
-  return !!data;
-}
-
-// ======================================
-// LOGIN
-// ======================================
-
-if (loginForm) {
-  loginForm.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const email = document.getElementById("adminEmail").value.trim();
-    const password = document.getElementById("adminPassword").value;
-
-    const button = loginForm.querySelector('button[type="submit"]');
-    if (button) button.disabled = true;
-
-    const { error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) {
-      alert("Login failed: " + error.message);
-      if (button) button.disabled = false;
-      return;
-    }
-
-    const isAdmin = await verifyAdmin();
-
-    if (!isAdmin) {
-      await db.auth.signOut();
-      alert("This account is not registered as an admin.");
-      if (button) button.disabled = false;
-      return;
-    }
-
-    closeLogin();
-    openAdmin();
-    await loadProducts();
-    await loadAdminProducts();
-
-    if (button) button.disabled = false;
-    alert("Welcome to RMY CLOTHING Admin Dashboard!");
-  });
-}
-
-// ======================================
-// ADMIN PRODUCTS
-// ======================================
+/* =====================================
+   ADMIN PRODUCT LIST
+   ===================================== */
 
 async function loadAdminProducts() {
-  const adminList = document.getElementById("adminProductList");
-  if (!adminList) return;
+  const list = $("adminProductList");
+
+  list.innerHTML = "<p>Loading products...</p>";
 
   const { data, error } = await db
     .from("products")
@@ -219,88 +254,124 @@ async function loadAdminProducts() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    adminList.innerHTML = "<p>Unable to load admin products.</p>";
+    list.innerHTML = "<p>Unable to load products.</p>";
     console.error(error);
     return;
   }
 
   products = data || [];
 
-  adminList.innerHTML = products.map(product => `
+  if (!products.length) {
+    list.innerHTML = "<p>No products added yet.</p>";
+    return;
+  }
+
+  list.innerHTML = products.map(product => `
     <div class="admin-product">
       <img src="${escapeHTML(product.image_url)}" alt="">
+
       <div>
         <strong>${escapeHTML(product.name)}</strong>
         <p>₦${Number(product.price).toLocaleString()}</p>
+        <small>${escapeHTML(product.category)}</small>
       </div>
 
       <button type="button"
-        onclick="editProduct('${product.id}')">Edit</button>
+        onclick="editProduct('${product.id}')">
+        Edit
+      </button>
 
       <button type="button"
-        onclick="deleteProduct('${product.id}')">Delete</button>
+        onclick="deleteProduct('${product.id}')">
+        Delete
+      </button>
     </div>
   `).join("");
 }
 
-// ======================================
-// ADD / UPDATE PRODUCT
-// ======================================
+/* =====================================
+   IMAGE PREVIEW
+   ===================================== */
 
-if (productForm) {
-  productForm.addEventListener("submit", async event => {
-    event.preventDefault();
+$("productImage").addEventListener("change", event => {
+  const file = event.target.files[0];
+  const preview = $("imagePreview");
 
+  preview.innerHTML = "";
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    showToast("Please select an image.");
+    event.target.value = "";
+    return;
+  }
+
+  const image = document.createElement("img");
+  image.src = URL.createObjectURL(file);
+  image.style.maxWidth = "180px";
+  image.style.borderRadius = "10px";
+
+  preview.appendChild(image);
+});
+
+/* =====================================
+   SAVE PRODUCT
+   ===================================== */
+
+async function saveProduct(event) {
+  event.preventDefault();
+
+  const button = $("saveProductButton");
+  button.disabled = true;
+
+  try {
     if (!(await verifyAdmin())) {
-      alert("Please login as admin first.");
-      return;
+      throw new Error("Please login as an admin.");
     }
 
-    const name = document.getElementById("productName").value.trim();
-    const category = document.getElementById("productCategory").value;
-    const price = Number(document.getElementById("productPrice").value);
-    const imageFile = document.getElementById("productImage").files[0];
+    const name = $("productName").value.trim();
+    const category = $("productCategory").value;
+    const price = Number($("productPrice").value);
+    const file = $("productImage").files[0];
 
     if (!name || !category || !Number.isFinite(price) || price < 0) {
-      alert("Please enter valid product details.");
-      return;
+      throw new Error("Enter valid product details.");
     }
 
     let imageURL = "";
 
     if (editingProductId) {
-      const existing = products.find(p => p.id === editingProductId);
+      const existing = products.find(
+        product => product.id === editingProductId
+      );
       imageURL = existing?.image_url || "";
     }
 
-    if (imageFile) {
-      if (!imageFile.type.startsWith("image/")) {
-        alert("Please select an image.");
-        return;
+    if (file) {
+      if (!file.type.startsWith("image/")) {
+        throw new Error("Select a valid image.");
       }
 
-      const extension = imageFile.name.split(".").pop();
-      const filePath = `${crypto.randomUUID()}.${extension}`;
+      const extension = file.name.split(".").pop();
+      const filePath =
+        `${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await db.storage
         .from(STORAGE_BUCKET)
-        .upload(filePath, imageFile);
+        .upload(filePath, file);
 
-      if (uploadError) {
-        alert("Image upload failed: " + uploadError.message);
-        return;
-      }
+      if (uploadError) throw uploadError;
 
-      const { data: urlData } = db.storage
+      const { data } = db.storage
         .from(STORAGE_BUCKET)
         .getPublicUrl(filePath);
 
-      imageURL = urlData.publicUrl;
+      imageURL = data.publicUrl;
     }
 
     if (!imageURL) {
-      alert("Please choose a product image.");
-      return;
+      throw new Error("Please choose a product image.");
     }
 
     const productData = {
@@ -323,48 +394,61 @@ if (productForm) {
         .insert([productData]);
     }
 
-    if (result.error) {
-      alert("Save failed: " + result.error.message);
-      return;
-    }
+    if (result.error) throw result.error;
 
-    alert("Product saved successfully!");
+    showToast("Product saved successfully!");
 
     resetProductForm();
     await loadProducts();
     await loadAdminProducts();
-  });
+
+  } catch (error) {
+    message("productMessage", error.message);
+    console.error(error);
+  } finally {
+    button.disabled = false;
+  }
 }
 
-// ======================================
-// EDIT PRODUCT
-// ======================================
+/* =====================================
+   EDIT PRODUCT
+   ===================================== */
 
 function editProduct(id) {
-  const product = products.find(p => p.id === id);
+  const product = products.find(item => item.id === id);
 
   if (!product) return;
 
   editingProductId = id;
 
-  document.getElementById("productName").value = product.name;
-  document.getElementById("productCategory").value = product.category;
-  document.getElementById("productPrice").value = product.price;
+  $("productId").value = id;
+  $("productName").value = product.name;
+  $("productCategory").value = product.category;
+  $("productPrice").value = product.price;
 
-  const submitButton = productForm?.querySelector('button[type="submit"]');
+  $("formTitle").textContent = "Edit Product";
+  $("saveProductButton").textContent = "UPDATE PRODUCT";
 
-  if (submitButton) submitButton.textContent = "Update Product";
+  $("imagePreview").innerHTML = `
+    <img src="${escapeHTML(product.image_url)}"
+      alt="Current product image"
+      style="max-width:180px;border-radius:10px">
+  `;
+
+  $("productMessage").textContent = "";
 }
 
-// ======================================
-// DELETE PRODUCT
-// ======================================
+/* =====================================
+   DELETE PRODUCT
+   ===================================== */
 
 async function deleteProduct(id) {
-  if (!confirm("Are you sure you want to delete this product?")) return;
+  if (!confirm("Are you sure you want to delete this product?")) {
+    return;
+  }
 
   if (!(await verifyAdmin())) {
-    alert("Admin access required.");
+    showToast("Admin access required.");
     return;
   }
 
@@ -374,79 +458,72 @@ async function deleteProduct(id) {
     .eq("id", id);
 
   if (error) {
-    alert("Delete failed: " + error.message);
+    showToast(error.message);
     return;
   }
 
-  alert("Product deleted.");
+  showToast("Product deleted.");
+
   await loadProducts();
   await loadAdminProducts();
 }
 
-// ======================================
-// RESET FORM
-// ======================================
+/* =====================================
+   RESET PRODUCT FORM
+   ===================================== */
 
 function resetProductForm() {
-  if (productForm) productForm.reset();
+  $("productForm").reset();
 
   editingProductId = null;
 
-  const submitButton = productForm?.querySelector('button[type="submit"]');
-
-  if (submitButton) submitButton.textContent = "Add Product";
+  $("productId").value = "";
+  $("formTitle").textContent = "Add New Product";
+  $("saveProductButton").textContent = "SAVE PRODUCT";
+  $("imagePreview").innerHTML = "";
+  $("productMessage").textContent = "";
 }
 
-// ======================================
-// LOGOUT
-// ======================================
+/* =====================================
+   BUTTON CONNECTIONS
+   ===================================== */
 
-async function adminLogout() {
-  await db.auth.signOut();
-  closeAdmin();
-  closeLogin();
-  alert("You have logged out.");
-}
+$("openAdmin").addEventListener("click", openLogin);
+$("closeLogin").addEventListener("click", closeLogin);
+$("closeAdmin").addEventListener("click", closeAdmin);
 
-// ======================================
-// BASIC HTML ESCAPING
-// ======================================
+$("loginForm").addEventListener("submit", loginAdmin);
+$("productForm").addEventListener("submit", saveProduct);
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, character => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[character]);
-}
-
-// ======================================
-// START APP
-// ======================================
-
-document.addEventListener("DOMContentLoaded", async () => {
+$("logoutButton").addEventListener("click", logoutAdmin);
+$("cancelEdit").addEventListener("click", resetProductForm);
+$("refreshProducts").addEventListener("click", async () => {
   await loadProducts();
-
-  const searchInput = document.getElementById("searchInput");
-  if (searchInput) {
-    searchInput.addEventListener("input", searchProducts);
-  }
-
-  const categorySelect = document.getElementById("categoryFilter");
-  if (categorySelect) {
-    categorySelect.addEventListener("change", () => {
-      filterCategory(categorySelect.value);
-    });
-  }
-
-  const loginButton = document.getElementById("adminLoginButton");
-  if (loginButton) loginButton.addEventListener("click", openLogin);
-
-  const logoutButton = document.getElementById("adminLogoutButton");
-  if (logoutButton) logoutButton.addEventListener("click", adminLogout);
-
-  const cancelButton = document.getElementById("cancelProductButton");
-  if (cancelButton) cancelButton.addEventListener("click", resetProductForm);
+  await loadAdminProducts();
 });
+
+$("searchInput").addEventListener("input", searchProducts);
+
+$("categoryFilter").addEventListener("change", event => {
+  filterCategory(event.target.value);
+});
+
+/* =====================================
+   MOBILE MENU
+   ===================================== */
+
+$("menuToggle").addEventListener("click", () => {
+  $("navMenu").classList.toggle("active");
+});
+
+/* =====================================
+   FOOTER YEAR
+   ===================================== */
+
+$("year").textContent = new Date().getFullYear();
+
+/* =====================================
+   START APPLICATION
+   ===================================== */
+
+loadProducts();
